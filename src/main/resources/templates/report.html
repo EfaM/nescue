@@ -32,12 +32,13 @@
         </div>
         <div class="text-danger small" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></div>
         <div>
-            <button type="button" class="btn btn-outline-secondary mt-4 mb-2" data-bs-toggle="collapse" data-bs-target="#personForm" aria-expanded="false" aria-controls="personForm">
+            <button type="button" class="btn btn-secondary mt-4 mb-2" data-bs-toggle="collapse" data-bs-target="#personForm" aria-expanded="false" aria-controls="personForm">
                 Stehst du für Rückfragen zur Verfügung?
             </button>
         </div>
         <div class="text-danger small my-4" th:if="${#fields.hasErrors('completeContactDataInForm')}" th:errors="*{completeContactDataInForm}"></div>
-        <div class="collapse" id="personForm" th:classappend="${#fields.hasErrors('completeContactDataInForm')} ? 'show'">
+        <div class="collapse" id="personForm" th:classappend="${#fields.hasErrors('completeContactDataInForm') or #fields.hasErrors('firstname') or #fields.hasErrors('lastname') or #fields.hasErrors('phoneNumber')}
+            ? 'show'">
             <div class="mb-2">
                 <label for="firstname" class="form-label">Vorname*</label>
                 <input type="text" class="form-control contactForm" th:field="*{firstname}" placeholder="Vorname">
@@ -67,12 +68,12 @@
     const fields = personForm.querySelectorAll('.contactForm');
 
     personForm.addEventListener('show.bs.collapse', () => {
-        fields.forEach(field => field.requird = true); // Pflichtfelder aktiv, wenn Bereich sichtbar
+        fields.forEach(field => field.required = true); // Pflichtfelder aktiv, wenn Bereich sichtbar
     });
 
     personForm.addEventListener('hide.bs.collapse', () => {
         fields.forEach(field =>{
-            field.requird = false; // Pflichtfelder dürfen leer sein, wenn Bereich unsichtbar
+            field.required = false; // Pflichtfelder dürfen leer sein, wenn Bereich unsichtbar
             field.value ="";
         });
     });

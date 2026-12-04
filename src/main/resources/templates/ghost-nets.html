@@ -53,10 +53,18 @@
                                 type="button"
                         >Netz bergen</button>
                     </span>
-                    <span th:case="${net.status.RECOVERY}"> In Bergung
-                    <button class="btn btn-sm btn-secondary my-2" type="button">Bergung abschließen</button>
-                    <button class="btn btn-sm btn-secondary my-2" type="button">Bergung abbrechen</button>
-                    </span>
+                    <div th:case="${net.status.RECOVERY}" class="container-fluid">
+                        <div class="row">
+                            <div class="col-12"> In Bergung</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <button class="btn btn-sm btn-success my-2" type="button">Bergung abschließen</button>
+                                <button class="btn btn-sm btn-Link my-2" type="button">Bergung abbrechen</button>
+                                <button class="btn btn-sm btn-Link my-2" type="button">Netz als verschollen melden</button>
+                            </div>
+                        </div>
+                    </div>
                     <span th:case="${net.status.MISSING}">
                         <div th:text="#{status.__${net.status}__}"></div>
                         <Button class="btn btn-sm btn-secondary">Sichtung melden</Button>
