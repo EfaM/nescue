@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}"></title>
-    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
     <link rel="icon" th:href="@{/img/favicon.ico}">
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/leaflet/dist/leaflet.css}">
+    <link rel="stylesheet" th:href="@{/css/map.css}">
 </head>
 <body>
 
@@ -39,6 +42,7 @@
 <th:block th:fragment="scripts">
     <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
 </th:block>
+
 <th:block th:fragment="alertHandler">
     <script>
     const alerts = document.querySelectorAll('.alert')

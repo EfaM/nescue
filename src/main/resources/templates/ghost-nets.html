@@ -2,19 +2,19 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html" lang="de">
 
 <head th:replace="~{basicLayout :: head('Geisternetze')}"></head>
-
 <body>
 
 <header th:replace="~{basicLayout :: header}"></header>
 
 <nav th:replace="~{basicLayout :: navigation('ghost_nets')}"></nav>
 
-<main class="container mb-4 p-3">
+<main class="container mb-4 p-4">
     <h2> Du möchtest helfen? </h2>
     <p> Hier findest du alle Netze, die derzeit bei uns gelistet sind.</p>
     <div th:if="${param.success}" class="alert alert-success fade show" role="status">
         Du hast dich erfolgreich für eine Bergung eingetragen. Danke für deinen Beitrag zur Rettung der Meere!
     </div>
+    <div id="map" class="mb4" style="height: 40vh;"></div>
     <table class="table table-bordered table-hover text-center">
         <thead>
             <tr>
@@ -125,12 +125,12 @@
 </main>
 
 <th:block th:replace="~{basicLayout :: scripts}"></th:block>
+<script th:src="@{/webjars/leaflet/dist/leaflet.js}"></script>
 <script>
     const assignModal = document.getElementById('assignFormModal');
 
 
     assignModal.addEventListener('show.bs.modal', event => {
-
         const button = event.relatedTarget;
 
         if(!button) return;
@@ -147,6 +147,62 @@
         const button = document.querySelector('[data-net-id="' + openModalNetId + '"]');
         bootstrap.Modal.getOrCreateInstance(assignModal).show(button);
     }
+</script>
+<script th:inline="javascript">
+    const pointer = /*[[${pointer}]]*/ [];
+    const sizes = /*[[${sizes}]]*/ [];
+    var map = L.map('map').fitWorld();
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}
+    ).addTo(map);
+
+    pointer.forEach(m => {
+
+        <!-- Bringt Koordinaten ins Pointer-Popup -->
+        const modalPopup = document.createElement('div');
+        const coordinates = document.createElement('div');
+        coordinates.textContent=`LAT ${m.latitude} | LONG ${m.longitude}`;
+        modalPopup.append(coordinates);
+
+        <!-- Bringt Netzgröße ins Pointer-Popup -->
+        const netButton = document.querySelector(`[data-net-id="${m.id}"]`);
+        const size = document.createElement('div');
+        let sizeContent;
+
+        if (netButton !== null && netButton.dataset.size !== undefined){
+            sizeContent = netButton.dataset.size;
+        }else{
+            sizeContent = m.size;
+        }
+        size.textContent = sizeContent;
+
+        <!-- Entscheidet je Netzstatus die Anzeige -->
+        const pointerColors ={
+            REPORTED: '#389785',
+            RECOVERY: '#383385',
+            MISSING: '#9C3385'
+        }
+        if (m.status === 'REPORTED' && netButton){
+            const modalPopupButton = netButton.cloneNode(true);
+            modalPopupButton.classList.add('mt-2');
+            modalPopup.append(modalPopupButton);
+        } else if (m.status === 'RECOVERY'){
+            const statusRecovery = document.createElement('div');
+            statusRecovery.className ='mt-2';
+            statusRecovery.textContent = 'In Bergung';
+            modalPopup.append(statusRecovery);
+        }
+
+        const pointerColor = L.divIcon({
+            className: 'net-pointer-icon',
+            html: `<span class="net-pointer" style="background-color: ${pointerColors[m.status]}"></span>`,
+            iconSize: [20, 20],
+            popupAnchor: [0, -12]
+        })
+        L.marker([m.latitude, m.longitude], {icon: pointerColor}).addTo(map).bindPopup(modalPopup); // Pointer auf der Karte
+    })
 </script>
 <th:block th:replace="~{basicLayout :: alertHandler}"></th:block>
 </body>
