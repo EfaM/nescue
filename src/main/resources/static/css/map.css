@@ -1,0 +1,17 @@
+.net-pointer{
+    display: grid;
+    width: 18px;
+    height: 18px;
+    border-radius: 50% 50% 50% 0;
+    border: 1px solid white;
+    transform: rotate(-45deg);
+    place-items: center;
+}
+
+.net-pointer::after{
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: white;
+}

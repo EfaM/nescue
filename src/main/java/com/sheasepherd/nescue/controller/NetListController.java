@@ -2,6 +2,7 @@ package com.sheasepherd.nescue.controller;
 
 import com.sheasepherd.nescue.NescueService;
 import com.sheasepherd.nescue.exception.NetNotFoundException;
+import com.sheasepherd.nescue.model.Net;
 import com.sheasepherd.nescue.model.Size;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.util.List;
 import java.util.UUID;
 
 @Controller
@@ -25,17 +27,22 @@ public class NetListController {
 
     @GetMapping("/ghost-nets")
     public String showAssignForm(Model model) {
-        model.addAttribute("nets", nescueService.getNetsList());
+        addNetInfos(model);
         model.addAttribute("sizeItemLetter", Size.values());
         model.addAttribute("assignForm", new AssignForm());
-        return "/ghost-nets";
+        return "ghost-nets";
+    }
+    private void addNetInfos(Model model){
+        List<Net> nets = nescueService.getNetsList();
+        model.addAttribute("nets", nets);
+        model.addAttribute("pointer", nets.stream().map(NetPointer::from).toList());
     }
 
     @PostMapping("/ghost-nets/{id}/assign")
     public String submitAssignment(@PathVariable UUID id, @Valid @ModelAttribute AssignForm assignForm, BindingResult result, Model model){
 
         if(result.hasErrors()){
-            model.addAttribute("nets", nescueService.getNetsList());
+            addNetInfos(model);
             model.addAttribute("assignedNetId", id);
             return "ghost-nets";
         }
