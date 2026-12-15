@@ -14,6 +14,9 @@
     <div th:if="${param.success}" class="alert alert-success fade show" role="status">
         Du hast dich erfolgreich für eine Bergung eingetragen. Danke für deinen Beitrag zur Rettung der Meere!
     </div>
+    <div th:if="${param.alreadyAssigned}" class="alert alert-warning" role="alert">
+        Das Netz wurde inzwischen schon von jemandem übernommen. Trotzdem danke für deine Hilfe!
+    </div>
     <div id="map" class="mb4" style="height: 40vh;"></div>
     <table class="table table-bordered table-hover text-center">
         <thead>
