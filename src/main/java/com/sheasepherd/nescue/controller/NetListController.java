@@ -2,6 +2,7 @@ package com.sheasepherd.nescue.controller;
 
 import com.sheasepherd.nescue.NescueService;
 import com.sheasepherd.nescue.exception.NetNotFoundException;
+import com.sheasepherd.nescue.exception.WrongPhoneNumberException;
 import com.sheasepherd.nescue.model.Net;
 import com.sheasepherd.nescue.model.Size;
 import jakarta.validation.Valid;
@@ -29,11 +30,14 @@ public class NetListController {
     public String showAssignForm(Model model) {
         addNetInfos(model);
         model.addAttribute("sizeItemLetter", Size.values());
-        model.addAttribute("assignForm", new AssignForm());
         return "ghost-nets";
     }
     private void addNetInfos(Model model){
         List<Net> nets = nescueService.getNetsList();
+
+        if(!model.containsAttribute("assignForm")) model.addAttribute("assignForm", new AssignForm());
+        if(!model.containsAttribute("recoveredForm")) model.addAttribute("recoveredForm", new RecoveredForm());
+
         model.addAttribute("nets", nets);
         model.addAttribute("pointer", nets.stream().map(NetPointer::from).toList());
     }
@@ -57,4 +61,28 @@ public class NetListController {
         return "redirect:/ghost-nets?success";
     }
 
+    @PostMapping("/ghost-nets/{id}/recover")
+    public String submitRecover (@PathVariable UUID id, @Valid @ModelAttribute RecoveredForm recoveredForm, BindingResult result, Model model) {
+
+        if (result.hasErrors()) {
+            addNetInfos(model);
+            model.addAttribute("recoverNetId", id);
+            return "ghost-nets";
+        }
+
+        try {
+            nescueService.recoverNet(id, recoveredForm.getPhoneNumber());
+            return "redirect:/ghost-nets?recovered";
+        } catch (NetNotFoundException e) {
+            return "redirect:/ghost-nets?netNotFound";
+        } catch (IllegalStateException e) {
+            return "redirect:/ghost-nets?invalidStatus";
+        } catch (WrongPhoneNumberException e) {
+            result.rejectValue("phoneNumber", "wrongPhoneNumber", "Die Telefonnummer passt nicht zum gewählten Geisternetz");
+        }
+
+        addNetInfos(model);
+        model.addAttribute("recoverNetId", id);
+        return "ghost-nets";
+    }
 }
