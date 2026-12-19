@@ -37,6 +37,7 @@ public class NetListController {
 
         if(!model.containsAttribute("assignForm")) model.addAttribute("assignForm", new AssignForm());
         if(!model.containsAttribute("recoveredForm")) model.addAttribute("recoveredForm", new RecoveredForm());
+        if(!model.containsAttribute("unassignForm")) model.addAttribute("unassignForm", new UnassignForm());
 
         model.addAttribute("nets", nets);
         model.addAttribute("pointer", nets.stream().map(NetPointer::from).toList());
@@ -83,6 +84,27 @@ public class NetListController {
 
         addNetInfos(model);
         model.addAttribute("recoverNetId", id);
+        return "ghost-nets";
+    }
+
+    @PostMapping("/ghost-nets/{id}/unassign")
+    public String submitUnassign (@PathVariable UUID id, @Valid @ModelAttribute UnassignForm unassignForm, BindingResult result, Model model){
+
+        if (!result.hasErrors()) {
+            try {
+                nescueService.unassignNet(id, unassignForm.getPhoneNumber());
+                return "redirect:/ghost-nets?unassign";
+            } catch (NetNotFoundException e) {
+                return "redirect:/ghost-nets?netNotFound";
+            } catch (IllegalStateException e) {
+                return "redirect:/ghost-nets?invalidStatus";
+            } catch (WrongPhoneNumberException e) {
+                result.rejectValue("phoneNumber", "wrongPhoneNumber", "Die Telefonnummer passt nicht zum gewählten Geisternetz");
+            }
+        }
+
+        addNetInfos(model);
+        model.addAttribute("unassignNetId", id);
         return "ghost-nets";
     }
 }

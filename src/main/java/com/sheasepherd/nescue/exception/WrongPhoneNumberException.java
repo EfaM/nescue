@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 
 public class WrongPhoneNumberException extends RuntimeException {
 
-    public WrongPhoneNumberException(BigDecimal longitude, BigDecimal latitude) {
+    public WrongPhoneNumberException(BigDecimal latitude, BigDecimal longitude) {
         super("Die Telefonnummer past nicht zum gewählten Geisternetz: LAT " + latitude+ "| LONG" + longitude);
     }
 }
