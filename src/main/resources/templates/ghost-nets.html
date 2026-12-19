@@ -17,7 +17,13 @@
     <div th:if="${param.alreadyAssigned}" class="alert alert-warning" role="alert">
         Das Netz wurde inzwischen schon von jemandem übernommen. Trotzdem danke für deine Hilfe!
     </div>
-    <div id="map" class="mb4" style="height: 40vh;"></div>
+    <div th:if="${param.recovered}" class="alert alert-success fade show" role="status">
+        Danke für das Bergen des Netzes! Du deinen Einsatz rettest du unsere Meere!
+    </div>
+    <div th:if="${param.invalidStatus}" class="alert alert-warning" role="alert">
+       Der Status des Netzes hat sich verändert. Schau bitte noch einmal in die Liste.
+    </div>
+    <div id="map" class="mb-4" style="height: 40vh;"></div>
     <table class="table table-bordered table-hover text-center">
         <thead>
             <tr>
@@ -46,8 +52,7 @@
                 <td th:switch="${net.status}">
                     <span th:case="${net.status.REPORTED}">
                         <button class="btn btn-sm btn-secondary"
-                                data-bs-toggle="modal"
-                                data-bs-target="#assignFormModal"
+                                data-bs-toggle="modal" data-bs-target="#assignFormModal"
                                 th:data-action="@{/ghost-nets/{id}/assign(id=${net.id})}"
                                 th:data-net-id="${net.id}"
                                 th:data-size="#{sizeItem.__${net.size}__}"
@@ -62,7 +67,14 @@
                         </div>
                         <div class="row">
                             <div class="col-12">
-                                <button class="btn btn-sm btn-success my-2" type="button">Bergung abschließen</button>
+                                <button class="btn btn-sm btn-success my-2" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#recoveredFormModal"
+                                    th:data-action="@{/ghost-nets/{id}/recover(id=${net.id})}"
+                                    th:data-net-id="${net.id}"
+                                    th:data-size="#{sizeItem.__${net.size}__}"
+                                    th:data-lat="${net.coordinates.latitude}"
+                                    th:data-long="${net.coordinates.longitude}"
+                                >Bergung abschließen</button>
                                 <button class="btn btn-sm btn-Link my-2" type="button">Bergung abbrechen</button>
                                 <button class="btn btn-sm btn-Link my-2" type="button">Netz als verschollen melden</button>
                             </div>
@@ -89,16 +101,15 @@
                             <p class="modal-title fs-5 col-12 my-2">Ich möchte folgendes Geisternetz bergen:</p>
                         </div>
                         <div class="row">
-                            <div class="small col-md-6">LAT <span id="formLat"></span> | LONG <span id="formLong"></span></div>
-                            <div class="small col-md-6">Größe <span id="formSize"></span> </div>
+                            <div class="small col-md-6">LAT <span class="formLat"></span> | LONG <span class="formLong"></span></div>
+                            <div class="small col-md-6">Größe <span class="formSize"></span> </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-body">
                     <fieldset>
                         <form th:action="${assignedNetId != null} ? @{/ghost-nets/{id}/assign(id=${assignedNetId})}"
-                              th:object="${assignForm}"
-                              method="post">
+                              th:object="${assignForm}" method="post">
                                 <div class="mb-2">
                                     <label for="firstname" class="form-label">Vorname*</label>
                                     <input type="text" class="form-control" th:field="*{firstname}" placeholder="Vorname">
@@ -116,8 +127,46 @@
                                 <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
                                 <p class="form-text">* Pflichtfelder</p>
                             <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Schließen</button>
                                 <button type="submit" class="my-4 btn btn-primary">Zur Bergung eintragen</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                            </div>
+                        </form>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="recoveredFormModal" tabindex="-1" aria-labelledby="recoveredFormLabel" aria-hidden="true" th:data-open-modal-net-id="${recoverNetId}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="container-fluid">
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="row">
+                            <p class="modal-title fs-5 col-12 my-2">Ich habe folgendes Geisternetz geborgen:</p>
+                        </div>
+                        <div class="row">
+                            <div class="small col-md-6">LAT <span class="formLat"></span> | LONG <span class="formLong"></span></div>
+                            <div class="small col-md-6">Größe <span class="formSize"></span> </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <fieldset>
+                        <form th:action="${recoverNetId != null} ? @{/ghost-nets/{id}/recover(id=${recoverNetId})}"
+                              th:object="${recoveredForm}" method="post">
+                            <p class="form-text">Bitte gib deine Telefonnummer ein, damit wir dich wiederkennen können:</p>
+                            <div class="mb-2">
+                                <label for="phoneNumber" class="form-label">Telefonnummer*</label>
+                                <input type="tel" class="form-control" id="recoverPhoneNumber" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
+                            </div>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
+                            <p class="form-text">* Pflichtfelder</p>
+                            <div class="modal-footer">
+                                <button type="submit" class="my-4 btn btn-primary">Netz als geborgen melden</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
                             </div>
                         </form>
                     </fieldset>
@@ -130,26 +179,29 @@
 <th:block th:replace="~{basicLayout :: scripts}"></th:block>
 <script th:src="@{/webjars/leaflet/dist/leaflet.js}"></script>
 <script>
-    const assignModal = document.getElementById('assignFormModal');
 
+    function createModal(modalId) {
+        const modal = document.getElementById(modalId);
 
-    assignModal.addEventListener('show.bs.modal', event => {
-        const button = event.relatedTarget;
+        modal.addEventListener('show.bs.modal', event => {
+            const button = event.relatedTarget;
 
-        if(!button) return;
+            if (!button) return;
+            modal.querySelector('form').action = button.dataset.action;
+            modal.querySelector('.formSize').textContent = button.dataset.size;
+            modal.querySelector('.formLat').textContent = button.dataset.lat;
+            modal.querySelector('.formLong').textContent = button.dataset.long;
+        })
 
-        assignModal.querySelector('form').action = button.dataset.action;
-        assignModal.querySelector('#formSize').textContent = button.dataset.size;
-        assignModal.querySelector('#formLat').textContent = button.dataset.lat;
-        assignModal.querySelector('#formLong').textContent = button.dataset.long;
-
-    });
-
-    const openModalNetId = assignModal.dataset.openModalNetId;
-    if(openModalNetId){
-        const button = document.querySelector('[data-net-id="' + openModalNetId + '"]');
-        bootstrap.Modal.getOrCreateInstance(assignModal).show(button);
+        const openModalNetId = modal.dataset.openModalNetId;
+        if (openModalNetId) {
+            const button = document.querySelector(`[data-net-id="${openModalNetId}"][data-bs-target="#${modalId}"]`);
+            bootstrap.Modal.getOrCreateInstance(modal).show(button);
+        }
     }
+    createModal('assignFormModal');
+    createModal('recoveredFormModal');
+
 </script>
 <script th:inline="javascript">
     const pointer = /*[[${pointer}]]*/ [];
@@ -180,6 +232,7 @@
             sizeContent = m.size;
         }
         size.textContent = sizeContent;
+        modalPopup.append(size);
 
         <!-- Entscheidet je Netzstatus die Anzeige -->
         const pointerColors ={
@@ -187,16 +240,19 @@
             RECOVERY: '#383385',
             MISSING: '#9C3385'
         }
-        if (m.status === 'REPORTED' && netButton){
-            const modalPopupButton = netButton.cloneNode(true);
-            modalPopupButton.classList.add('mt-2');
-            modalPopup.append(modalPopupButton);
-        } else if (m.status === 'RECOVERY'){
+
+        if (m.status === 'RECOVERY'){
             const statusRecovery = document.createElement('div');
             statusRecovery.className ='mt-2';
             statusRecovery.textContent = 'In Bergung';
             modalPopup.append(statusRecovery);
         }
+
+        document.querySelectorAll(`[data-net-id="${m.id}"]`).forEach(buttons =>{
+            const button = buttons.cloneNode(true);
+            button.classList.add('my-2', 'me-2');
+            modalPopup.append(button)
+        })
 
         const pointerColor = L.divIcon({
             className: 'net-pointer-icon',
