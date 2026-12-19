@@ -3,6 +3,7 @@ package com.sheasepherd.nescue;
 import com.sheasepherd.nescue.dao.NetDAO;
 import com.sheasepherd.nescue.dao.NetEventDAO;
 import com.sheasepherd.nescue.dao.PersonDAO;
+import com.sheasepherd.nescue.exception.WrongPhoneNumberException;
 import com.sheasepherd.nescue.model.*;
 
 import org.junit.jupiter.api.Test;
@@ -134,7 +135,7 @@ class NescueServiceTest {
     }
 
     @Test
-    void onlyAssignedPersonCanRecoverANet(){
+    void recoverANetWithRightPhoneNumber(){
         UUID netId = UUID.randomUUID();
         Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
         Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
@@ -153,5 +154,60 @@ class NescueServiceTest {
                 && netEvent.getNet() == net
                 && netEvent.getTimestamp() != null)
         );
+    }
+
+    @Test
+    void unassignANetWithRightPhoneNumber(){ //Kriterien: Eintragung entfernen, Event speichern und Netz-Status wieder auf Reported setzen
+        UUID netId = UUID.randomUUID();
+        Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        net.setStatus(Status.RECOVERY);
+        net.setAssignedPerson(assignedPerson);
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+        nescueService.unassignNet(netId, "+12724513124");
+
+        assertThat(net.getStatus()).isEqualTo(Status.REPORTED);
+        assertThat(net.getAssignedPerson()).isNull();
+
+        verify(netEventDAO).save(argThat(netEvent -> // Unassign Event
+                netEvent.getEvent() == Event.UNASSIGN
+                        && netEvent.getPerson() == assignedPerson
+                        && netEvent.getNet() == net
+                        && netEvent.getCoordinates() == null
+                        && netEvent.getTimestamp() != null)
+        );
+    }
+
+    @Test
+    void onlyAAssignedPersonIsAbleToRecoverANet(){
+        UUID netId = UUID.randomUUID();
+        Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        net.setStatus(Status.RECOVERY);
+        net.setAssignedPerson(assignedPerson);
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+
+        assertThatThrownBy(() ->
+                nescueService.recoverNet(netId, "+1325546")).isInstanceOf(WrongPhoneNumberException.class);
+        assertThat(net.getStatus()).isEqualTo(Status.RECOVERY);
+        assertThat(net.getAssignedPerson()).isSameAs(assignedPerson);
+        verifyNoInteractions(netEventDAO);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Status.class, names="RECOVERY", mode = EnumSource.Mode.EXCLUDE)
+    void setStatusAfterUnassignmentOnlyPossibleAfterStatusRecovery(Status status){ //Kriterium: Austragen darf nur im Status "In Bergung" möglich sein
+        UUID netId = UUID.randomUUID();
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        net.setStatus(status);
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+
+        assertThatThrownBy(()->
+                nescueService.unassignNet(netId, "+123432")).isInstanceOf(IllegalStateException.class);
+        assertThat(net.getStatus()).isEqualTo(status);
+        verifyNoInteractions(netEventDAO);
     }
 }

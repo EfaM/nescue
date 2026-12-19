@@ -80,12 +80,36 @@ public class NescueService {
             throw new IllegalStateException("Das Netz kann nur geborgen werden, wenn es vorher bereits in Bergung war.");
         }
 
-        if (assignedPerson == null || !assignedPerson.getPhoneNumber().equals(phoneNumber)){
-            throw new WrongPhoneNumberException(currentNet.getCoordinates().getLongitude(), currentNet.getCoordinates().getLatitude());
+        if (!isPersonAssignedToTheNet(currentNet, phoneNumber)){
+            throw new WrongPhoneNumberException(currentNet.getCoordinates().getLatitude(), currentNet.getCoordinates().getLongitude());
         }
 
         currentNet.setStatus(Status.RECOVERED);
         netEventDAO.save(new NetEvent(currentNet, assignedPerson, Event.RECOVER, null));
     }
 
+    @Transactional
+    public void unassignNet(UUID netId, String phoneNumber) {
+        Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
+
+        if (currentNet.getStatus() != Status.RECOVERY){
+            throw new IllegalStateException("Aus dem Netz kann sich nur ausgetragen werden, wenn es vorher bereits in Bergung war.");
+        }
+
+        Person assignedPerson = currentNet.getAssignedPerson();
+
+        if (!isPersonAssignedToTheNet(currentNet, phoneNumber)){
+            throw new WrongPhoneNumberException(currentNet.getCoordinates().getLatitude(), currentNet.getCoordinates().getLongitude());
+        }
+
+        currentNet.setStatus(Status.REPORTED);
+        currentNet.setAssignedPerson(null);
+        netEventDAO.save(new NetEvent(currentNet, assignedPerson, Event.UNASSIGN, null));
+    }
+
+    private boolean isPersonAssignedToTheNet(Net net, String phoneNumber){
+        Person assignedPerson = net.getAssignedPerson();
+
+        return assignedPerson.getPhoneNumber().equals(phoneNumber);
+    }
 }

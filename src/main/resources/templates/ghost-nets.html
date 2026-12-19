@@ -20,6 +20,9 @@
     <div th:if="${param.recovered}" class="alert alert-success fade show" role="status">
         Danke für das Bergen des Netzes! Du deinen Einsatz rettest du unsere Meere!
     </div>
+    <div th:if="${param.unassign}" class="alert alert-success fade show" role="status">
+        Netzbergung abgebrochen: Du hast das Netz erfolgreich für jemand anderen freigegeben.
+    </div>
     <div th:if="${param.invalidStatus}" class="alert alert-warning" role="alert">
        Der Status des Netzes hat sich verändert. Schau bitte noch einmal in die Liste.
     </div>
@@ -75,8 +78,15 @@
                                     th:data-lat="${net.coordinates.latitude}"
                                     th:data-long="${net.coordinates.longitude}"
                                 >Bergung abschließen</button>
-                                <button class="btn btn-sm btn-Link my-2" type="button">Bergung abbrechen</button>
-                                <button class="btn btn-sm btn-Link my-2" type="button">Netz als verschollen melden</button>
+                                <button class="btn btn-sm btn-link my-2" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#unassignFormModal"
+                                    th:data-action="@{/ghost-nets/{id}/unassign(id=${net.id})}"
+                                    th:data-net-id="${net.id}"
+                                    th:data-size="#{sizeItem.__${net.size}__}"
+                                    th:data-lat="${net.coordinates.latitude}"
+                                    th:data-long="${net.coordinates.longitude}"
+                                >Bergung abbrechen</button>
+                                <button class="btn btn-sm btn-link my-2" type="button">Netz als verschollen melden</button>
                             </div>
                         </div>
                     </div>
@@ -174,6 +184,44 @@
             </div>
         </div>
     </div>
+    <div class="modal fade" id="unassignFormModal" tabindex="-1" aria-labelledby="unassignFormLabel" aria-hidden="true" th:data-open-modal-net-id="${unassignNetId}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="container-fluid">
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="row">
+                            <p class="modal-title fs-5 col-12 my-2">Ich möchte mich wieder aus der Bergung austragen.</p>
+                        </div>
+                        <div class="row">
+                            <div class="small col-md-6">LAT <span class="formLat"></span> | LONG <span class="formLong"></span></div>
+                            <div class="small col-md-6">Größe <span class="formSize"></span> </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <fieldset>
+                        <form th:action="${unassignNetId != null} ? @{/ghost-nets/{id}/recover(id=${unassignNetId})}"
+                              th:object="${unassignForm}" method="post">
+                            <p class="form-text">Bitte gib zur Bestätigung deine Telefonnummer ein:</p>
+                            <div class="mb-2">
+                                <label for="phoneNumber" class="form-label">Telefonnummer*</label>
+                                <input type="tel" class="form-control" id="unassignPhoneNumber" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
+                            </div>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
+                            <p class="form-text">* Pflichtfelder</p>
+                            <div class="modal-footer">
+                                <button type="submit" class="my-4 btn btn-primary">Bergung abbrechen</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Bergung nicht abbrechen</button>
+                            </div>
+                        </form>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+    </div>
 </main>
 
 <th:block th:replace="~{basicLayout :: scripts}"></th:block>
@@ -201,6 +249,7 @@
     }
     createModal('assignFormModal');
     createModal('recoveredFormModal');
+    createModal('unassignFormModal');
 
 </script>
 <script th:inline="javascript">
