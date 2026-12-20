@@ -26,6 +26,9 @@
     <div th:if="${param.invalidStatus}" class="alert alert-warning" role="alert">
        Der Status des Netzes hat sich verändert. Schau bitte noch einmal in die Liste.
     </div>
+    <div th:if="${param.missing}" class="alert alert-success fade show" role="status">
+        Du hast ein Netz als verschollen gemeldet! Danke, dass du uns den Hinweis gegeben hast!
+    </div>
     <div id="map" class="mb-4" style="height: 40vh;"></div>
     <table class="table table-bordered table-hover text-center">
         <thead>
@@ -86,7 +89,14 @@
                                     th:data-lat="${net.coordinates.latitude}"
                                     th:data-long="${net.coordinates.longitude}"
                                 >Bergung abbrechen</button>
-                                <button class="btn btn-sm btn-link my-2" type="button">Netz als verschollen melden</button>
+                                <button class="btn btn-sm btn-link my-2" type="button"
+                                        data-bs-toggle="modal" data-bs-target="#missingFormModal"
+                                        th:data-action="@{/ghost-nets/{id}/missing(id=${net.id})}"
+                                        th:data-net-id="${net.id}"
+                                        th:data-size="#{sizeItem.__${net.size}__}"
+                                        th:data-lat="${net.coordinates.latitude}"
+                                        th:data-long="${net.coordinates.longitude}"
+                                    >Netz als verschollen melden</button>
                             </div>
                         </div>
                     </div>
@@ -121,17 +131,17 @@
                         <form th:action="${assignedNetId != null} ? @{/ghost-nets/{id}/assign(id=${assignedNetId})}"
                               th:object="${assignForm}" method="post">
                                 <div class="mb-2">
-                                    <label for="firstname" class="form-label">Vorname*</label>
+                                    <label for="assignFirstname" class="form-label" id="assignFirstname">Vorname*</label>
                                     <input type="text" class="form-control" th:field="*{firstname}" placeholder="Vorname">
                                 </div>
                                 <div class="text-danger small" th:if="${#fields.hasErrors('firstname')}" th:errors="*{firstname}"></div>
                                 <div class="mb-2">
-                                    <label for="lastname" class="form-label">Nachname*</label>
+                                    <label for="assignLastname" class="form-label" id="assignLastname">Nachname*</label>
                                     <input type="text" class="form-control" th:field="*{lastname}" placeholder="Nachname">
                                 </div>
                                 <div class="text-danger small" th:if="${#fields.hasErrors('lastname')}" th:errors="*{lastname}"></div>
                                 <div class="mb-2">
-                                    <label for="phoneNumber" class="form-label">Telefonnummer*</label>
+                                    <label for="assignPhoneNumber" class="form-label" id="assignPhoneNumber">Telefonnummer*</label>
                                     <input type="tel" class="form-control" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
                                 </div>
                                 <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
@@ -169,7 +179,7 @@
                               th:object="${recoveredForm}" method="post">
                             <p class="form-text">Bitte gib deine Telefonnummer ein, damit wir dich wiederkennen können:</p>
                             <div class="mb-2">
-                                <label for="phoneNumber" class="form-label">Telefonnummer*</label>
+                                <label for="recoveredPhoneNumber" class="form-label" id="recoveredPhoneNumber">Telefonnummer*</label>
                                 <input type="tel" class="form-control" id="recoverPhoneNumber" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
                             </div>
                             <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
@@ -207,14 +217,61 @@
                               th:object="${unassignForm}" method="post">
                             <p class="form-text">Bitte gib zur Bestätigung deine Telefonnummer ein:</p>
                             <div class="mb-2">
-                                <label for="phoneNumber" class="form-label">Telefonnummer*</label>
-                                <input type="tel" class="form-control" id="unassignPhoneNumber" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
+                                <label for="unassignPhoneNumber" class="form-label" id="unassignPhoneNumber">Telefonnummer*</label>
+                                <input type="tel" class="form-control" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
                             </div>
                             <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
                             <p class="form-text">* Pflichtfelder</p>
                             <div class="modal-footer">
                                 <button type="submit" class="my-4 btn btn-primary">Bergung abbrechen</button>
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Bergung nicht abbrechen</button>
+                            </div>
+                        </form>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="missingFormModal" tabindex="-1" aria-labelledby="missingFormLabel" aria-hidden="true" th:data-open-modal-net-id="${missingNetId}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="container-fluid">
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="row">
+                            <p class="modal-title fs-5 col-12 my-2">Ich möchte folgendes Geisternetz als verschollen melden:</p>
+                        </div>
+                        <div class="row">
+                            <div class="small col-md-6">LAT <span class="formLat"></span> | LONG <span class="formLong"></span></div>
+                            <div class="small col-md-6">Größe <span class="formSize"></span> </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <fieldset>
+                        <form th:action="${missingNetId != null} ? @{/ghost-nets/{id}/missing(id=${missingNetId})}"
+                              th:object="${missingForm}" method="post">
+                            <div class="mb-2">
+                                <label for="missingFirstname" class="form-label" id="missingFirstname">Vorname*</label>
+                                <input type="text" class="form-control" th:field="*{firstname}" placeholder="Vorname">
+                            </div>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('firstname')}" th:errors="*{firstname}"></div>
+                            <div class="mb-2">
+                                <label for="missingLastname" class="form-label" id="missingLastname">Nachname*</label>
+                                <input type="text" class="form-control"  th:field="*{lastname}" placeholder="Nachname">
+                            </div>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('lastname')}" th:errors="*{lastname}"></div>
+                            <div class="mb-2">
+                                <label for="missingPhoneNumber" class="form-label" id="missingPhoneNumber">Telefonnummer*</label>
+                                <input type="tel" class="form-control" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
+                            </div>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
+                            <p class="form-text">* Pflichtfelder</p>
+                            <div class="modal-footer">
+                                <button type="submit" class="my-4 btn btn-primary">Netz als verschollen melden</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
                             </div>
                         </form>
                     </fieldset>
@@ -250,6 +307,7 @@
     createModal('assignFormModal');
     createModal('recoveredFormModal');
     createModal('unassignFormModal');
+    createModal('missingFormModal');
 
 </script>
 <script th:inline="javascript">
@@ -287,14 +345,21 @@
         const pointerColors ={
             REPORTED: '#389785',
             RECOVERY: '#383385',
-            MISSING: '#9C3385'
+            MISSING: '#9E9785'
         }
 
         if (m.status === 'RECOVERY'){
             const statusRecovery = document.createElement('div');
             statusRecovery.className ='mt-2';
-            statusRecovery.textContent = 'In Bergung';
+            statusRecovery.textContent = 'Das Netz befindet sich in Bergung';
             modalPopup.append(statusRecovery);
+        }
+
+        if (m.status === 'MISSING'){
+            const statusMissing = document.createElement('div');
+            statusMissing.className ='mt-2';
+            statusMissing.textContent = 'Das Netz ist verschollen';
+            modalPopup.append(statusMissing);
         }
 
         document.querySelectorAll(`[data-net-id="${m.id}"]`).forEach(buttons =>{

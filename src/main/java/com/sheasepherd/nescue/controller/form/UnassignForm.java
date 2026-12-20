@@ -1,4 +1,4 @@
-package com.sheasepherd.nescue.controller;
+package com.sheasepherd.nescue.controller.form;
 
 import com.sheasepherd.nescue.model.Person;
 import jakarta.validation.constraints.NotBlank;

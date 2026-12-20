@@ -1,6 +1,10 @@
 package com.sheasepherd.nescue.controller;
 
 import com.sheasepherd.nescue.NescueService;
+import com.sheasepherd.nescue.controller.form.AssignForm;
+import com.sheasepherd.nescue.controller.form.MissingForm;
+import com.sheasepherd.nescue.controller.form.RecoveredForm;
+import com.sheasepherd.nescue.controller.form.UnassignForm;
 import com.sheasepherd.nescue.exception.NetNotFoundException;
 import com.sheasepherd.nescue.exception.WrongPhoneNumberException;
 import com.sheasepherd.nescue.model.Net;
@@ -38,6 +42,7 @@ public class NetListController {
         if(!model.containsAttribute("assignForm")) model.addAttribute("assignForm", new AssignForm());
         if(!model.containsAttribute("recoveredForm")) model.addAttribute("recoveredForm", new RecoveredForm());
         if(!model.containsAttribute("unassignForm")) model.addAttribute("unassignForm", new UnassignForm());
+        if(!model.containsAttribute("missingForm")) model.addAttribute("missingForm", new MissingForm());
 
         model.addAttribute("nets", nets);
         model.addAttribute("pointer", nets.stream().map(NetPointer::from).toList());
@@ -106,5 +111,24 @@ public class NetListController {
         addNetInfos(model);
         model.addAttribute("unassignNetId", id);
         return "ghost-nets";
+    }
+
+    @PostMapping("/ghost-nets/{id}/missing")
+    public String submitMissing (@PathVariable UUID id, @Valid @ModelAttribute MissingForm missingForm, BindingResult result, Model model){
+
+        if (!result.hasErrors()) {
+            try {
+                nescueService.reportMissingNet(id, missingForm.getFirstname(), missingForm.getLastname(), missingForm.getPhoneNumber());
+                return "redirect:/ghost-nets?missing";
+            } catch (NetNotFoundException e) {
+                return "redirect:/ghost-nets?netNotFound";
+            } catch (IllegalStateException e) {
+                return "redirect:/ghost-nets?invalidStatus";
+            }
+        }
+
+        addNetInfos(model);
+        model.addAttribute("missingNetId", id);
+        return "/ghost-nets";
     }
 }

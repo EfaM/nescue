@@ -1,6 +1,7 @@
 package com.sheasepherd.nescue.controller;
 
 import com.sheasepherd.nescue.NescueService;
+import com.sheasepherd.nescue.controller.form.ReportForm;
 import com.sheasepherd.nescue.model.Coordinates;
 import com.sheasepherd.nescue.model.Size;
 import jakarta.validation.Valid;

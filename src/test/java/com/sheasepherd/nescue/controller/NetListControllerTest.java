@@ -110,4 +110,22 @@ class NetListControllerTest {
 
         verify(nescueService, never()).assignNet(any(), any(), any(), any());
     }
+
+    @Test
+    void reportedMissingPersonWithoutFirstname() { // Fachliches Kriterium: Fehlende Angaben zeigt eine Fehlermeldung
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/missing", UUID.randomUUID())
+                .param("lastname", "Musterbeispiel")
+                .param("phoneNumber", "+1234567")
+        ).model().extractingBindingResult("missingForm").hasFieldErrors("firstname");
+        verify(nescueService, never()).reportMissingNet(any(), any(), any(), any());
+    }
+
+    @Test
+    void reportedMissingPersonMissingLastname() { // Fachliches Kriterium: Fehlende Angaben zeigt eine Fehlermeldung
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/missing", UUID.randomUUID())
+                .param("firstname", "Missy")
+                .param("phoneNumber", "+1234567")
+        ).model().extractingBindingResult("missingForm").hasFieldErrors("lastname");
+        verify(nescueService, never()).reportMissingNet(any(), any(), any(), any());
+    }
 }

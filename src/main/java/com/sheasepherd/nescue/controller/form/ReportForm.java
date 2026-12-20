@@ -1,19 +1,21 @@
-package com.sheasepherd.nescue.controller;
+package com.sheasepherd.nescue.controller.form;
 
 import com.sheasepherd.nescue.model.Person;
 import com.sheasepherd.nescue.model.Size;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.*;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 
 public class ReportForm {
     @NotNull
+    @DecimalMin(value="-90", message = "{latitude.degreeRange}")
+    @DecimalMax(value="90", message = "{latitude.degreeRange}")
     private BigDecimal latitude;
 
     @NotNull
+    @DecimalMin(value="-180", message = "{longitude.degreeRange}")
+    @DecimalMax(value="180", message = "{longitude.degreeRange}")
     private BigDecimal longitude;
 
     @NotNull

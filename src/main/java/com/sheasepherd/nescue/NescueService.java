@@ -9,6 +9,7 @@ import com.sheasepherd.nescue.exception.WrongPhoneNumberException;
 import com.sheasepherd.nescue.model.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
@@ -111,5 +112,20 @@ public class NescueService {
         Person assignedPerson = net.getAssignedPerson();
 
         return assignedPerson.getPhoneNumber().equals(phoneNumber);
+    }
+
+    @Transactional
+    public void reportMissingNet(UUID netId, String firstname, String lastname, String phoneNumber) {
+        Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
+
+        if (currentNet.getStatus() != Status.RECOVERY && currentNet.getStatus() != Status.REPORTED){
+            throw new IllegalStateException("Das Netz kann nur als verschollen gemeldet werden werden, wenn es vorher bereits entweder gemeldet war oder sich in Bergung befand.");
+        }
+
+        Person reportingAsMissingPerson = createOrFindAndUpdatePersonHelper(firstname, lastname, phoneNumber);
+
+        currentNet.setStatus(Status.MISSING);
+        currentNet.setAssignedPerson(null);
+        netEventDAO.save(new NetEvent(currentNet, reportingAsMissingPerson, Event.MISSING, null));
     }
 }
