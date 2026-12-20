@@ -210,4 +210,67 @@ class NescueServiceTest {
         assertThat(net.getStatus()).isEqualTo(status);
         verifyNoInteractions(netEventDAO);
     }
+
+    @Test
+    void netSuccessfulChangesStatusFromReportedToMissing(){ //Kriterium: Netz kann von einer unbekannten Person bei Abgabe der Kontaktdaten als verschollenen gemeldet werden
+        UUID netId = UUID.randomUUID();
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        net.setStatus(Status.REPORTED);
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+        when(personDAO.findByPhoneNumber("+1234567")).thenReturn(Optional.empty());
+        when(personDAO.save(any(Person.class))).thenAnswer(call -> call.getArgument(0));
+
+        nescueService.reportMissingNet(netId, "Missy", "Musterbeispiel", "+1234567");
+
+        assertThat(net.getStatus()).isEqualTo(Status.MISSING);
+        assertThat(net.getAssignedPerson()).isNull();
+
+        verify(netEventDAO).save(argThat(netEvent ->
+                netEvent.getEvent() == Event.MISSING
+                && netEvent.getPerson() != null
+                && netEvent.getPerson().getPhoneNumber().equals("+1234567")
+                && netEvent.getNet() == net
+                && netEvent.getTimestamp() != null));
+    }
+
+    @ Test
+    void netWithStatusRecoverySuccessfulReportedAsMissingByAUnknownPerson(){ // Kriterien: Ein Netz kann sich bereits in Bergung befinden und von einer anderen Person als verschollen gemeledet werden
+        UUID netId = UUID.randomUUID();
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        net.setStatus(Status.RECOVERY);
+
+        Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
+        net.setAssignedPerson(assignedPerson);
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+        when(personDAO.findByPhoneNumber("+1234567")).thenReturn(Optional.empty());
+        when(personDAO.save(any(Person.class))).thenAnswer(call -> call.getArgument(0));
+
+        nescueService.reportMissingNet(netId, "Missy", "Musterbeispiel", "+1234567");
+
+        assertThat(net.getStatus()).isEqualTo(Status.MISSING);
+        assertThat(net.getAssignedPerson()).isNull();
+
+        verify(netEventDAO).save(argThat(netEvent ->
+                netEvent.getEvent() == Event.MISSING
+                        && netEvent.getPerson().getPhoneNumber().equals("+1234567")
+                        && netEvent.getNet() == net
+                        && netEvent.getTimestamp() != null));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Status.class, names = {"REPORTED", "RECOVERY"}, mode = EnumSource.Mode.EXCLUDE)
+    void setNetStatusToMissingOnlyAfterReportedOrRecovery(Status status){ //Kriterium: Ein Netz kann nur als verschollen gemeldet werden, wenn es vorher bereits gemeldet oder in Bergung war
+        UUID netId = UUID.randomUUID();
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        net.setStatus(status);
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+
+        assertThatThrownBy(()->
+                nescueService.reportMissingNet(netId, "Missy", "Musterbeispiel", "+1234567")).isInstanceOf(IllegalStateException.class);
+        assertThat(net.getStatus()).isEqualTo(status);
+        verifyNoInteractions(netEventDAO, personDAO);
+    }
 }

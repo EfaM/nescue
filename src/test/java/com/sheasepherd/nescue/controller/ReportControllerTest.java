@@ -54,7 +54,6 @@ public class ReportControllerTest {
     }
 
     @Test
-    @Disabled("Wertebereiche werden durch einen Formatter gelöst")
     void anonymReportLatitudeValueOutOfLowBoundaries() {
         assertThat(mockMvc.post().uri("/report")
                 .param("size", "LARGE")
@@ -65,7 +64,6 @@ public class ReportControllerTest {
     }
 
     @Test
-    @Disabled("Wertebereiche werden durch einen Formatter gelöst")
     void anonymReportLatitudeValueOutOfHighBoundaries(){
         assertThat(mockMvc.post().uri("/report")
                 .param("size", "LARGE")
@@ -85,7 +83,6 @@ public class ReportControllerTest {
     }
 
     @Test
-    @Disabled("Wertebereiche werden durch einen Formatter gelöst")
     void anonymReportLongitudeValueOutOfLowBoundaries(){
         assertThat(mockMvc.post().uri("/report")
                 .param("size", "LARGE")
@@ -96,13 +93,12 @@ public class ReportControllerTest {
     }
 
     @Test
-    @Disabled("Wertebereiche werden durch einen Formatter gelöst")
     void anonymReportLongitudeValueOutOfHighBoundaries() {
         assertThat(mockMvc.post().uri("/report")
                 .param("size", "LARGE")
                 .param("latitude", "23.12523")
                 .param("longitude", "182")
-        ).model().extractingBindingResult("reportForm").hasFieldErrors("latitude");
+        ).model().extractingBindingResult("reportForm").hasFieldErrors("longitude");
         verifyNoInteractions(nescueService);
     }
 
