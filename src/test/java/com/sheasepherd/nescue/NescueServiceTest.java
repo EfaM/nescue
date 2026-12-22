@@ -42,8 +42,8 @@ class NescueServiceTest {
     @Test
     void maxOnePersonAssignedToANet(){ // Fachliches Kriterium: Jedes Netz nur einer Person zugeordnet
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(Status.RECOVERY);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.RECOVERY);
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
 
         assertThatThrownBy(() ->
@@ -52,11 +52,11 @@ class NescueServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Status.class, names = "REPORTED", mode=EnumSource.Mode.EXCLUDE)
-    void assignAPersonToANetOnlyWorksForReportedNets(Status status){ // Fachliches Kriterium: Eintragen erst nach Status gemeldet möglich
+    @EnumSource(value = NetStatus.class, names = "REPORTED", mode=EnumSource.Mode.EXCLUDE)
+    void assignAPersonToANetOnlyWorksForReportedNets(NetStatus netStatus){ // Fachliches Kriterium: Eintragen erst nach Status gemeldet möglich
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(status);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(netStatus);
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
 
         assertThatThrownBy(() ->
@@ -67,7 +67,7 @@ class NescueServiceTest {
     @Test
     void assignedPersonOnlyOnceSaved(){ //Fachliches Kriterium: Person wird durch Telefonnummer wiedererkannt
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
         Person knownPerson = new Person("Clara", "Testfall", "+12724513124");
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
@@ -83,7 +83,7 @@ class NescueServiceTest {
     @Test
     void assignedPersonIsUnknown(){ // Fachliches Kriterium: Person bisher unbekannt, wird abgespeichert
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
         when(personDAO.findByPhoneNumber("+17224513124")).thenReturn(Optional.empty());
@@ -99,7 +99,7 @@ class NescueServiceTest {
     @Test
     void assignmentCreatesNewEventAndChangesNetStatus(){ // Kriterium zur Datenhaltung: Netz, Person, Aktion und Zeitpunkt werden gespeichert
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
         Person knownPerson = new Person("Clara", "Testfall", "+12724513124");
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
@@ -111,26 +111,26 @@ class NescueServiceTest {
         verify(netEventDAO).save(eventArgumentCaptor.capture());
         NetEvent netEvent = eventArgumentCaptor.getValue();
 
-        assertThat(net.getStatus()).isEqualTo(Status.RECOVERY);
-        assertThat(netEvent.getEvent()).isEqualTo(Event.ASSIGN);
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.RECOVERY);
+        assertThat(netEvent.getEventStatus()).isEqualTo(EventStatus.ASSIGN);
         assertThat(netEvent.getPerson()).isSameAs(knownPerson);
         assertThat(netEvent.getNet()).isSameAs(net);
         assertThat(netEvent.getTimestamp()).isNotNull();
     }
 
     @ParameterizedTest
-    @EnumSource (value = Status.class, names = "RECOVERY", mode = EnumSource.Mode.EXCLUDE)
-    void statusRecoveredOnlyAfterStatusRecovery(Status status){ // Kriterium zum Status: Status Recovered nur nach Recovery möglich
+    @EnumSource (value = NetStatus.class, names = "RECOVERY", mode = EnumSource.Mode.EXCLUDE)
+    void statusRecoveredOnlyAfterStatusRecovery(NetStatus netStatus){ // Kriterium zum Status: Status Recovered nur nach Recovery möglich
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(status);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(netStatus);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
 
         assertThatThrownBy(() ->
                 nescueService.recoverNet(netId, "+12724513124")).isInstanceOf(IllegalStateException.class);
 
-        assertThat(net.getStatus()).isEqualTo(status);
+        assertThat(net.getNetStatus()).isEqualTo(netStatus);
         verifyNoInteractions(netEventDAO);
     }
 
@@ -138,18 +138,18 @@ class NescueServiceTest {
     void recoverANetWithRightPhoneNumber(){
         UUID netId = UUID.randomUUID();
         Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(Status.RECOVERY);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.RECOVERY);
         net.setAssignedPerson(assignedPerson);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
         nescueService.recoverNet(netId, "+12724513124");
 
-        assertThat(net.getStatus()).isEqualTo(Status.RECOVERED);
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.RECOVERED);
         assertThat(net.getAssignedPerson()).isSameAs(assignedPerson);
 
         verify(netEventDAO).save(argThat(netEvent -> // Recovered Event
-                netEvent.getEvent() == Event.RECOVER
+                netEvent.getEventStatus() == EventStatus.RECOVER
                 && netEvent.getPerson() == assignedPerson
                 && netEvent.getNet() == net
                 && netEvent.getTimestamp() != null)
@@ -160,18 +160,18 @@ class NescueServiceTest {
     void unassignANetWithRightPhoneNumber(){ //Kriterien: Eintragung entfernen, Event speichern und Netz-Status wieder auf Reported setzen
         UUID netId = UUID.randomUUID();
         Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(Status.RECOVERY);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.RECOVERY);
         net.setAssignedPerson(assignedPerson);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
         nescueService.unassignNet(netId, "+12724513124");
 
-        assertThat(net.getStatus()).isEqualTo(Status.REPORTED);
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.REPORTED);
         assertThat(net.getAssignedPerson()).isNull();
 
         verify(netEventDAO).save(argThat(netEvent -> // Unassign Event
-                netEvent.getEvent() == Event.UNASSIGN
+                netEvent.getEventStatus() == EventStatus.UNASSIGN
                         && netEvent.getPerson() == assignedPerson
                         && netEvent.getNet() == net
                         && netEvent.getCoordinates() == null
@@ -183,39 +183,39 @@ class NescueServiceTest {
     void onlyAAssignedPersonIsAbleToRecoverANet(){
         UUID netId = UUID.randomUUID();
         Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(Status.RECOVERY);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.RECOVERY);
         net.setAssignedPerson(assignedPerson);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
 
         assertThatThrownBy(() ->
                 nescueService.recoverNet(netId, "+1325546")).isInstanceOf(WrongPhoneNumberException.class);
-        assertThat(net.getStatus()).isEqualTo(Status.RECOVERY);
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.RECOVERY);
         assertThat(net.getAssignedPerson()).isSameAs(assignedPerson);
         verifyNoInteractions(netEventDAO);
     }
 
     @ParameterizedTest
-    @EnumSource(value = Status.class, names="RECOVERY", mode = EnumSource.Mode.EXCLUDE)
-    void setStatusAfterUnassignmentOnlyPossibleAfterStatusRecovery(Status status){ //Kriterium: Austragen darf nur im Status "In Bergung" möglich sein
+    @EnumSource(value = NetStatus.class, names="RECOVERY", mode = EnumSource.Mode.EXCLUDE)
+    void setStatusAfterUnassignmentOnlyPossibleAfterStatusRecovery(NetStatus netStatus){ //Kriterium: Austragen darf nur im Status "In Bergung" möglich sein
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(status);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(netStatus);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
 
         assertThatThrownBy(()->
                 nescueService.unassignNet(netId, "+123432")).isInstanceOf(IllegalStateException.class);
-        assertThat(net.getStatus()).isEqualTo(status);
+        assertThat(net.getNetStatus()).isEqualTo(netStatus);
         verifyNoInteractions(netEventDAO);
     }
 
     @Test
     void netSuccessfulChangesStatusFromReportedToMissing(){ //Kriterium: Netz kann von einer unbekannten Person bei Abgabe der Kontaktdaten als verschollenen gemeldet werden
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(Status.REPORTED);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.REPORTED);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
         when(personDAO.findByPhoneNumber("+1234567")).thenReturn(Optional.empty());
@@ -223,11 +223,11 @@ class NescueServiceTest {
 
         nescueService.reportMissingNet(netId, "Missy", "Musterbeispiel", "+1234567");
 
-        assertThat(net.getStatus()).isEqualTo(Status.MISSING);
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.MISSING);
         assertThat(net.getAssignedPerson()).isNull();
 
         verify(netEventDAO).save(argThat(netEvent ->
-                netEvent.getEvent() == Event.MISSING
+                netEvent.getEventStatus() == EventStatus.MISSING
                 && netEvent.getPerson() != null
                 && netEvent.getPerson().getPhoneNumber().equals("+1234567")
                 && netEvent.getNet() == net
@@ -237,8 +237,8 @@ class NescueServiceTest {
     @ Test
     void netWithStatusRecoverySuccessfulReportedAsMissingByAUnknownPerson(){ // Kriterien: Ein Netz kann sich bereits in Bergung befinden und von einer anderen Person als verschollen gemeledet werden
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(Status.RECOVERY);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.RECOVERY);
 
         Person assignedPerson = new Person("Clara", "Testfall", "+12724513124");
         net.setAssignedPerson(assignedPerson);
@@ -249,28 +249,28 @@ class NescueServiceTest {
 
         nescueService.reportMissingNet(netId, "Missy", "Musterbeispiel", "+1234567");
 
-        assertThat(net.getStatus()).isEqualTo(Status.MISSING);
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.MISSING);
         assertThat(net.getAssignedPerson()).isNull();
 
         verify(netEventDAO).save(argThat(netEvent ->
-                netEvent.getEvent() == Event.MISSING
+                netEvent.getEventStatus() == EventStatus.MISSING
                         && netEvent.getPerson().getPhoneNumber().equals("+1234567")
                         && netEvent.getNet() == net
                         && netEvent.getTimestamp() != null));
     }
 
     @ParameterizedTest
-    @EnumSource(value = Status.class, names = {"REPORTED", "RECOVERY"}, mode = EnumSource.Mode.EXCLUDE)
-    void setNetStatusToMissingOnlyAfterReportedOrRecovery(Status status){ //Kriterium: Ein Netz kann nur als verschollen gemeldet werden, wenn es vorher bereits gemeldet oder in Bergung war
+    @EnumSource(value = NetStatus.class, names = {"REPORTED", "RECOVERY"}, mode = EnumSource.Mode.EXCLUDE)
+    void setNetStatusToMissingOnlyAfterReportedOrRecovery(NetStatus netStatus){ //Kriterium: Ein Netz kann nur als verschollen gemeldet werden, wenn es vorher bereits gemeldet oder in Bergung war
         UUID netId = UUID.randomUUID();
-        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), Size.MEDIUM);
-        net.setStatus(status);
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(netStatus);
 
         when(netDAO.findById(netId)).thenReturn(Optional.of(net));
 
         assertThatThrownBy(()->
                 nescueService.reportMissingNet(netId, "Missy", "Musterbeispiel", "+1234567")).isInstanceOf(IllegalStateException.class);
-        assertThat(net.getStatus()).isEqualTo(status);
+        assertThat(net.getNetStatus()).isEqualTo(netStatus);
         verifyNoInteractions(netEventDAO, personDAO);
     }
 }

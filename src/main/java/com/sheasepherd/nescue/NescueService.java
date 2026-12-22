@@ -9,7 +9,6 @@ import com.sheasepherd.nescue.exception.WrongPhoneNumberException;
 import com.sheasepherd.nescue.model.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
@@ -28,16 +27,16 @@ public class NescueService {
     }
 
     @Transactional
-    public void reportNet(String firstname, String lastname, String phoneNumber, Size size, Coordinates coordinates){
+    public void reportNet(String firstname, String lastname, String phoneNumber, NetSize netSize, Coordinates coordinates){
 
-        Net currentNet = netDAO.save(new Net(coordinates, size));
+        Net currentNet = netDAO.save(new Net(coordinates, netSize));
         Person currentPerson = null;
 
         if (phoneNumber != null && !phoneNumber.isBlank()) {
             currentPerson = createOrFindAndUpdatePersonHelper(firstname, lastname, phoneNumber);
         }
 
-        netEventDAO.save(new NetEvent(currentNet, currentPerson, Event.REPORT, coordinates)); // Beim anonymen Melden netFinder bleibt null, da nichts eingetragen oder gefunden wurde
+        netEventDAO.save(new NetEvent(currentNet, currentPerson, EventStatus.REPORT, coordinates)); // Beim anonymen Melden netFinder bleibt null, da nichts eingetragen oder gefunden wurde
     }
 
     @Transactional
@@ -45,16 +44,16 @@ public class NescueService {
 
         Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
 
-        if(currentNet.getStatus() != Status.REPORTED){
+        if(currentNet.getNetStatus() != NetStatus.REPORTED){
             throw new IllegalStateException("Nur gemeldete und nicht zugeordnete Netze können zugewiesen werden.");
         }
 
         Person currentPerson = createOrFindAndUpdatePersonHelper(firstname, lastname, phoneNumber);
 
-        currentNet.setStatus(Status.RECOVERY); // Netzstatus: In Bergung
+        currentNet.setNetStatus(NetStatus.RECOVERY); // Netzstatus: In Bergung
         currentNet.setAssignedPerson(currentPerson); // Netz: Neue zugeordnete Person
 
-        netEventDAO.save(new NetEvent(currentNet, currentPerson, Event.ASSIGN, null)); // Neues Netz-Event
+        netEventDAO.save(new NetEvent(currentNet, currentPerson, EventStatus.ASSIGN, null)); // Neues Netz-Event
     }
 
     private Person createOrFindAndUpdatePersonHelper(String firstname, String lastname, String phoneNumber) {
@@ -69,7 +68,7 @@ public class NescueService {
     }
 
     public List<Net> getNetsList(){
-        return netDAO.findByStatusNotOrderByCoordinatesLatitudeAsc(Status.RECOVERED); // Damit können geborgene Netze bereits ausgeklammert werden
+        return netDAO.findByNetStatusNotOrderByCoordinatesLatitudeAsc(NetStatus.RECOVERED); // Damit können geborgene Netze bereits ausgeklammert werden
     }
 
     @Transactional
@@ -77,7 +76,7 @@ public class NescueService {
         Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
         Person assignedPerson = currentNet.getAssignedPerson();
 
-        if (currentNet.getStatus() != Status.RECOVERY){
+        if (currentNet.getNetStatus() != NetStatus.RECOVERY){
             throw new IllegalStateException("Das Netz kann nur geborgen werden, wenn es vorher bereits in Bergung war.");
         }
 
@@ -85,15 +84,15 @@ public class NescueService {
             throw new WrongPhoneNumberException(currentNet.getCoordinates().getLatitude(), currentNet.getCoordinates().getLongitude());
         }
 
-        currentNet.setStatus(Status.RECOVERED);
-        netEventDAO.save(new NetEvent(currentNet, assignedPerson, Event.RECOVER, null));
+        currentNet.setNetStatus(NetStatus.RECOVERED);
+        netEventDAO.save(new NetEvent(currentNet, assignedPerson, EventStatus.RECOVER, null));
     }
 
     @Transactional
     public void unassignNet(UUID netId, String phoneNumber) {
         Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
 
-        if (currentNet.getStatus() != Status.RECOVERY){
+        if (currentNet.getNetStatus() != NetStatus.RECOVERY){
             throw new IllegalStateException("Aus dem Netz kann sich nur ausgetragen werden, wenn es vorher bereits in Bergung war.");
         }
 
@@ -103,9 +102,9 @@ public class NescueService {
             throw new WrongPhoneNumberException(currentNet.getCoordinates().getLatitude(), currentNet.getCoordinates().getLongitude());
         }
 
-        currentNet.setStatus(Status.REPORTED);
+        currentNet.setNetStatus(NetStatus.REPORTED);
         currentNet.setAssignedPerson(null);
-        netEventDAO.save(new NetEvent(currentNet, assignedPerson, Event.UNASSIGN, null));
+        netEventDAO.save(new NetEvent(currentNet, assignedPerson, EventStatus.UNASSIGN, null));
     }
 
     private boolean isPersonAssignedToTheNet(Net net, String phoneNumber){
@@ -118,14 +117,14 @@ public class NescueService {
     public void reportMissingNet(UUID netId, String firstname, String lastname, String phoneNumber) {
         Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
 
-        if (currentNet.getStatus() != Status.RECOVERY && currentNet.getStatus() != Status.REPORTED){
+        if (currentNet.getNetStatus() != NetStatus.RECOVERY && currentNet.getNetStatus() != NetStatus.REPORTED){
             throw new IllegalStateException("Das Netz kann nur als verschollen gemeldet werden werden, wenn es vorher bereits entweder gemeldet war oder sich in Bergung befand.");
         }
 
         Person reportingAsMissingPerson = createOrFindAndUpdatePersonHelper(firstname, lastname, phoneNumber);
 
-        currentNet.setStatus(Status.MISSING);
+        currentNet.setNetStatus(NetStatus.MISSING);
         currentNet.setAssignedPerson(null);
-        netEventDAO.save(new NetEvent(currentNet, reportingAsMissingPerson, Event.MISSING, null));
+        netEventDAO.save(new NetEvent(currentNet, reportingAsMissingPerson, EventStatus.MISSING, null));
     }
 }

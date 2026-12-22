@@ -40,6 +40,7 @@ public class Person {
         return id;
     }
 
+
     public String getFirstname() {
         return firstname;
     }
@@ -48,6 +49,7 @@ public class Person {
         this.firstname = firstname;
     }
 
+
     public String getLastname() {
         return lastname;
     }
@@ -55,6 +57,7 @@ public class Person {
     public void setLastname(String surname) {
         this.lastname = surname;
     }
+
 
     public String getPhoneNumber() {
         return phoneNumber;

@@ -3,7 +3,7 @@ package com.sheasepherd.nescue.controller;
 import com.sheasepherd.nescue.NescueService;
 import com.sheasepherd.nescue.controller.form.ReportForm;
 import com.sheasepherd.nescue.model.Coordinates;
-import com.sheasepherd.nescue.model.Size;
+import com.sheasepherd.nescue.model.NetSize;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,19 +24,19 @@ public class ReportController {
     @GetMapping("/report")
     public String showReportForm(Model model) {
         model.addAttribute("reportForm", new ReportForm());
-        model.addAttribute("sizeItems", Size.values());
+        model.addAttribute("sizeItems", NetSize.values());
         return "report";
     }
 
     @PostMapping("/report")
     public String submitReport(@Valid @ModelAttribute ReportForm reportForm, BindingResult result, Model model){
         if(result.hasErrors()){
-            model.addAttribute("sizeItems", Size.values());
+            model.addAttribute("sizeItems", NetSize.values());
             return "report";
         }
 
         Coordinates coordinates = new Coordinates(reportForm.getLatitude(), reportForm.getLongitude());
-        nescueService.reportNet(reportForm.getFirstname(), reportForm.getLastname(), reportForm.getPhoneNumber(), reportForm.getSize() , coordinates);
+        nescueService.reportNet(reportForm.getFirstname(), reportForm.getLastname(), reportForm.getPhoneNumber(), reportForm.getNetSize() , coordinates);
         return "redirect:/report?success";
     }
 

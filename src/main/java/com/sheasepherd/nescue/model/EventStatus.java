@@ -1,6 +1,6 @@
 package com.sheasepherd.nescue.model;
 
-public enum Event {
+public enum EventStatus {
     REPORT,
     RECOVER,
     MISSING,

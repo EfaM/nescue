@@ -8,7 +8,7 @@ import com.sheasepherd.nescue.controller.form.UnassignForm;
 import com.sheasepherd.nescue.exception.NetNotFoundException;
 import com.sheasepherd.nescue.exception.WrongPhoneNumberException;
 import com.sheasepherd.nescue.model.Net;
-import com.sheasepherd.nescue.model.Size;
+import com.sheasepherd.nescue.model.NetSize;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -33,7 +33,7 @@ public class NetListController {
     @GetMapping("/ghost-nets")
     public String showAssignForm(Model model) {
         addNetInfos(model);
-        model.addAttribute("sizeItemLetter", Size.values());
+        model.addAttribute("sizeItemLetter", NetSize.values());
         return "ghost-nets";
     }
     private void addNetInfos(Model model){

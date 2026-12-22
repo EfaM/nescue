@@ -20,12 +20,12 @@ public class Net {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Size size;
+    private NetSize netSize;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status status;
+    private NetStatus netStatus;
 
     @ManyToOne
     @JoinColumn(name="assigned_person_id")
@@ -33,16 +33,16 @@ public class Net {
 
     protected Net(){}
 
-    public Net(Coordinates coordinates, Size size, Status status) {
+    public Net(Coordinates coordinates, NetSize netSize, NetStatus netStatus) {
         this.coordinates = coordinates;
-        this.size = size;
-        this.status = status;
+        this.netSize = netSize;
+        this.netStatus = netStatus;
     }
 
-    public Net(Coordinates coordinates, Size size) {
+    public Net(Coordinates coordinates, NetSize netSize) {
         this.coordinates = coordinates;
-        this.size = size;
-        this.status = Status.REPORTED;
+        this.netSize = netSize;
+        this.netStatus = NetStatus.REPORTED;
     }
 
     public UUID getId() {
@@ -57,16 +57,16 @@ public class Net {
         this.coordinates = coordinates;
     }
 
-    public Size getSize() {
-        return size;
+    public NetSize getNetSize() {
+        return netSize;
     }
 
-    public Status getStatus() {
-        return status;
+    public NetStatus getNetStatus() {
+        return netStatus;
     }
 
-    public void setStatus(Status status) {
-        this.status = status;
+    public void setNetStatus(NetStatus netStatus) {
+        this.netStatus = netStatus;
     }
 
     public Person getAssignedPerson() {
