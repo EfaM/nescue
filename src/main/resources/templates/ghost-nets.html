@@ -101,17 +101,17 @@
                                         data-bs-toggle="modal" data-bs-target="#missingFormModal"
                                         th:data-action="@{/ghost-nets/{id}/missing(id=${net.id})}"
                                         th:data-net-id="${net.id}"
-                                        th:data-data-net-size="#{sizeItem.__${net.netSize}__}"
+                                        th:data-net-size="#{sizeItem.__${net.netSize}__}"
                                         th:data-lat="${net.coordinates.latitude}"
                                         th:data-long="${net.coordinates.longitude}"
                                 >Netz als verschollen melden</button>
                             </div>
                         </div>
                     </div>
-                    <span th:case="${net.netStatus.MISSING}">
+                    <div th:case="${net.netStatus.MISSING}">
                         <div th:text="#{netStatus.__${net.netStatus}__}"></div>
                         <Button class="btn btn-sm btn-secondary">Sichtung melden</Button>
-                    </span>
+                    </div>
                     <span th:case="*" th:text="#{netStatus.__${net.netStatus}__}"></span>
                 </td>
             </tr>
@@ -139,8 +139,8 @@
                         <form th:action="${assignedNetId != null} ? @{/ghost-nets/{id}/assign(id=${assignedNetId})}"
                               th:object="${assignForm}" method="post">
                                 <div class="mb-2">
-                                    <label for="assignFirstname" class="form-label" id="assignFirstname">Vorname*</label>
-                                    <input type="text" class="form-control" th:field="*{firstname}" placeholder="Vorname">
+                                    <label for="assignFirstname" class="form-label" >Vorname*</label>
+                                    <input type="text" class="form-control" id="assignFirstname" th:field="*{firstname}" placeholder="Vorname">
                                 </div>
                                 <div class="text-danger small" th:if="${#fields.hasErrors('firstname')}" th:errors="*{firstname}"></div>
                                 <div class="mb-2">
