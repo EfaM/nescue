@@ -1,7 +1,7 @@
 package com.sheasepherd.nescue.controller.form;
 
 import com.sheasepherd.nescue.model.Person;
-import com.sheasepherd.nescue.model.Size;
+import com.sheasepherd.nescue.model.NetSize;
 import jakarta.validation.constraints.*;
 import org.springframework.util.StringUtils;
 
@@ -19,7 +19,7 @@ public class ReportForm {
     private BigDecimal longitude;
 
     @NotNull
-    private Size size;
+    private NetSize netSize;
 
     private String firstname;
 
@@ -48,6 +48,7 @@ public class ReportForm {
         this.latitude = latitude;
     }
 
+
     public BigDecimal getLongitude() {
         return longitude;
     }
@@ -56,13 +57,14 @@ public class ReportForm {
         this.longitude = longitude;
     }
 
-    public Size getSize() {
-        return size;
+    public NetSize getNetSize() {
+        return netSize;
     }
 
-    public void setSize(Size size) {
-        this.size = size;
+    public void setNetSize(NetSize netSize) {
+        this.netSize = netSize;
     }
+
 
     public String getFirstname() {
         return firstname;
@@ -72,6 +74,7 @@ public class ReportForm {
         this.firstname = firstname;
     }
 
+
     public String getLastname() {
         return lastname;
     }
@@ -79,6 +82,7 @@ public class ReportForm {
     public void setLastname(String lastname) {
         this.lastname = lastname;
     }
+
 
     public String getPhoneNumber() {
         return phoneNumber;

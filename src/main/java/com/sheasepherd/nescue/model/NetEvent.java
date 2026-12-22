@@ -20,7 +20,7 @@ public class NetEvent {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Event event;
+    private EventStatus eventStatus;
 
     @NotNull
     @Column(updatable = false, nullable = false)
@@ -37,12 +37,12 @@ public class NetEvent {
 
     protected NetEvent(){}
 
-    public NetEvent(Net net, Person person, Event event, Coordinates coordinates) {
+    public NetEvent(Net net, Person person, EventStatus eventStatus, Coordinates coordinates) {
         this.net = net;
         this.person = person;
-        this.timestamp = Instant.now();
-        this.event = event;
+        this.eventStatus = eventStatus;
         this.coordinates = coordinates;
+        this.timestamp = Instant.now();
     }
 
     public UUID getId() {
@@ -53,8 +53,8 @@ public class NetEvent {
         return coordinates;
     }
 
-    public Event getEvent() {
-        return event;
+    public EventStatus getEventStatus() {
+        return eventStatus;
     }
 
     public Instant getTimestamp() {

@@ -9,17 +9,17 @@
 
 <main class="container mb-4 p-3">
     <h2> Du hast ein Geisternetz entdeckt?</h2>
-    <div th:if="${param.success}" class="alert alert-success fade show" role="status">
+    <div th:if="${param.success}" class="alert alert-success fade show" role="netStatus">
         Deine Meldung wurde übermittelt. Danke für deinen Beitrag zur Rettung der Meere!
     </div>
     <form th:action="@{/report}" th:object="${reportForm}" method="post">
         <fieldset>
             <legend class="form-label fs-6">Geschätzte Größe</legend>
             <div class="form-check" th:each=" sizeItem : ${sizeItems}">
-                <input class="form-check-input" type="radio" th:field="*{size}" th:value="${sizeItem}" required>
-                <label class="form-check-label" th:for="${#ids.prev('size')}" th:text="#{sizeItem.__${sizeItem}__}"></label>
+                <input class="form-check-input" type="radio" th:field="*{netSize}" th:value="${sizeItem}" required>
+                <label class="form-check-label" th:for="${#ids.prev('netSize')}" th:text="#{sizeItem.__${sizeItem}__}"></label>
             </div>
-            <div class="text-danger small" th:if="${#fields.hasErrors('size')}" th:errors="*{size}"></div>
+            <div class="text-danger small" th:if="${#fields.hasErrors('netSize')}" th:errors="*{netSize}"></div>
         </fieldset>
         <div class="input-group mt-4">
             <span class="input-group-text" id="latitude-description">Breitengrad</span>
