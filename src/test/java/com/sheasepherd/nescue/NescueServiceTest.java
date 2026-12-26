@@ -273,4 +273,71 @@ class NescueServiceTest {
         assertThat(net.getNetStatus()).isEqualTo(netStatus);
         verifyNoInteractions(netEventDAO, personDAO);
     }
+
+    @Test
+    void resightedNetAnonymReported(){ //Kriterium: Ein Netz kannn nach einer Wiedersichtung anonym gemeldet werden
+        UUID netId = UUID.randomUUID();
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.MISSING);
+        Coordinates resightedCoordinates = new Coordinates(new BigDecimal("-65"), new BigDecimal("122.1234"));
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+
+        nescueService.resightNet(netId, null, null, null, resightedCoordinates);
+
+        assertThat(net.getNetStatus()).isEqualTo(NetStatus.REPORTED);
+        assertThat(net.getCoordinates()).isSameAs(resightedCoordinates);
+        verifyNoInteractions(personDAO);
+
+        verify(netEventDAO).save(argThat(netEvent ->
+                netEvent.getEventStatus() == EventStatus.RESIGHT
+                        && netEvent.getPerson() == null
+                        && netEvent.getNet() == net
+                        && netEvent.getCoordinates() == resightedCoordinates
+                        && netEvent.getTimestamp() != null));
+    }
+
+    @Test
+    void resightedNetSuccessfulReportedViaContactForm(){
+        UUID netId = UUID.randomUUID();
+        Person knownPerson = new Person("Clara", "Testfall", "+12724513124");
+
+        Net net = new Net(new Coordinates(new BigDecimal("-65"), new BigDecimal("123")), NetSize.MEDIUM);
+        net.setNetStatus(NetStatus.MISSING);
+        Coordinates resightedCoordinates = new Coordinates(new BigDecimal("-65"), new BigDecimal("122.1234"));
+
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+        when(personDAO.findByPhoneNumber("+12724513124")).thenReturn(Optional.of(knownPerson));
+
+        nescueService.resightNet(netId, "Clara", "Testfall", "+12724513124", resightedCoordinates);
+
+        verify(personDAO, never()).save(any());
+
+        verify(netEventDAO).save(argThat(netEvent ->
+                netEvent.getEventStatus() == EventStatus.RESIGHT
+                        && netEvent.getPerson() == knownPerson
+                        && netEvent.getNet() == net
+                        && netEvent.getCoordinates() == resightedCoordinates
+                        && netEvent.getTimestamp() != null));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = NetStatus.class, names = {"MISSING"}, mode = EnumSource.Mode.EXCLUDE)
+    void resightedOnlyAfterStatusMissing(NetStatus netStatus){ //Kriterium: Ein Netz kann nur als wieder gesichtet gemeldet werden, wenn es vorher bereits verloren gemeledet war
+        UUID netId = UUID.randomUUID();
+        Coordinates initialCoordinates = new Coordinates(new BigDecimal("-65"), new BigDecimal("123"));
+        Net net = new Net(initialCoordinates,  NetSize.MEDIUM);
+        net.setNetStatus(netStatus);
+        Coordinates resightedCoordinates = new Coordinates(new BigDecimal("-65"), new BigDecimal("122.1234"));
+        when(netDAO.findById(netId)).thenReturn(Optional.of(net));
+
+
+        assertThatThrownBy(()->
+                nescueService.resightNet(netId, null, null, null, resightedCoordinates)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(net.getNetStatus()).isEqualTo(netStatus);
+        assertThat(net.getCoordinates()).isSameAs(initialCoordinates);
+
+        verifyNoInteractions(netEventDAO, personDAO);
+    }
 }

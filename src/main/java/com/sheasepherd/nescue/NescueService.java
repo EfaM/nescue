@@ -127,4 +127,25 @@ public class NescueService {
         currentNet.setAssignedPerson(null);
         netEventDAO.save(new NetEvent(currentNet, reportingAsMissingPerson, EventStatus.MISSING, null));
     }
+
+    @Transactional
+    public void resightNet(UUID netId, String firstname, String lastname, String phoneNumber, Coordinates coordinates) {
+
+        Net currentNet = netDAO.findById(netId).orElseThrow(() -> new NetNotFoundException(netId));
+
+        if(currentNet.getNetStatus() != NetStatus.MISSING){
+            throw new IllegalStateException("Nur verschollene Netze können als wieder gesichtet gemeldet werden.");
+        }
+
+        Person currentPerson = null;
+
+        if (phoneNumber != null && !phoneNumber.isBlank()) {
+            currentPerson = createOrFindAndUpdatePersonHelper(firstname, lastname, phoneNumber);
+        }
+
+        currentNet.setCoordinates(coordinates);
+        currentNet.setNetStatus(NetStatus.REPORTED);
+        netEventDAO.save(new NetEvent(currentNet, currentPerson, EventStatus.RESIGHT, coordinates));
+
+    }
 }

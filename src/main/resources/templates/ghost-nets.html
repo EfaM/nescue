@@ -29,6 +29,9 @@
     <div th:if="${param.missing}" class="alert alert-success fade show" role="status">
         Du hast ein Netz als verschollen gemeldet! Danke, dass du uns den Hinweis gegeben hast!
     </div>
+    <div th:if="${param.resighted}" class="alert alert-success fade show" role="status">
+        Du hast das verschollene Netz wiederentdeckt und erfolgreich gemeldet. Danke für deinen Beitrag zur Rettung der Meere!
+    </div>
     <div id="map" class="mb-4" style="height: 40vh;"></div>
     <table class="table table-bordered table-hover text-center">
         <thead>
@@ -110,7 +113,14 @@
                     </div>
                     <div th:case="${net.netStatus.MISSING}">
                         <div th:text="#{netStatus.__${net.netStatus}__}"></div>
-                        <Button class="btn btn-sm btn-secondary">Sichtung melden</Button>
+                        <Button class="btn btn-sm btn-secondary"
+                                data-bs-toggle="modal" data-bs-target="#resightFormModal"
+                                th:data-action="@{/ghost-nets/{id}/resight(id=${net.id})}"
+                                th:data-net-id="${net.id}"
+                                th:data-net-size="#{sizeItem.__${net.netSize}__}"
+                                th:data-lat="${net.coordinates.latitude}"
+                                th:data-long="${net.coordinates.longitude}"
+                        >Sichtung melden</Button>
                     </div>
                     <span th:case="*" th:text="#{netStatus.__${net.netStatus}__}"></span>
                 </td>
@@ -287,6 +297,63 @@
             </div>
         </div>
     </div>
+    <div class="modal fade" id="resightFormModal" tabindex="-1" aria-labelledby="resightFormLabel" aria-hidden="true" th:data-open-modal-net-id="${resightNetId}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="container-fluid">
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="row">
+                            <p class="modal-title fs-5 col-12 my-2">Ich habe dieses verschollene Netz entdeckt:</p>
+                        </div>
+                        <div class="row">
+                            <div class="small col-md-6">LAT <span class="formLat"></span> | LONG <span class="formLong"></span></div>
+                            <div class="small col-md-6">Größe <span class="formSize"></span> </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <fieldset>
+                        <form th:action="${resightNetId != null} ? @{/ghost-nets/{id}/resight(id=${resightNetId})}"
+                              th:object="${resightForm}" method="post">
+                            <p class="form-text"> Das Netz wurde zuletzt hier gesichtet. Pass die Koordinaten bitte an, wenn sie jetzt nicht mehr stimmen:</p>
+                            <div class="mb-2">
+                                <label for="resightLatitude" class="form-label" >Breitengrad*</label>
+                                <input type="number" class="form-control resight-prefill-latitude" id="resightLatitude" th:field="*{latitude}" min="-90" max="90" step="any">
+                                <div class="text-danger small" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}"></div>
+                            </div>
+                            <div class="mb-2">
+                                <label for="resightLongitude" class="form-label" >Längengrad*</label>
+                                <input type="number" class="form-control resight-prefill-longitude" id="resightLongitude" th:field="*{longitude}" min="-180" max="180" step="any">
+                                <div class="text-danger small" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></div>
+                            </div>
+                            <hr/>
+                            <p class="form-text">Du bist für Rückfragen erreichbar? (Optionale Angaben: Bei Verwendung bitte vollständig ausfüllen)</p>
+                            <div class="mb-2">
+                                <label for="resightFirstname" class="form-label" >Vorname</label>
+                                <input type="text" class="form-control" id="resightFirstname" th:field="*{firstname}" placeholder="Vorname">
+                            </div>
+                            <div class="mb-2">
+                                <label for="resightLastname" class="form-label" >Nachname</label>
+                                <input type="text" class="form-control" id="resightLastname" th:field="*{lastname}" placeholder="Nachname">
+                            </div>
+                            <div class="mb-2">
+                                <label for="resightPhoneNumber" class="form-label" >Telefonnummer</label>
+                                <input type="tel" class="form-control" id="resightPhoneNumber" th:field="*{phoneNumber}" placeholder="Telefonnummer mit + beginnend.">
+                            </div>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('completeContactDataInForm')}" th:errors="*{completeContactDataInForm}"></div>
+                            <div class="modal-footer">
+                                <button type="submit" class="my-4 btn btn-primary">Netzsichtung melden</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                            </div>
+                        </form>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+    </div>
 </main>
 
 <th:block th:replace="~{basicLayout :: scripts}"></th:block>
@@ -304,18 +371,30 @@
             modal.querySelector('.formSize').textContent = button.dataset.netSize;
             modal.querySelector('.formLat').textContent = button.dataset.lat;
             modal.querySelector('.formLong').textContent = button.dataset.long;
+
+            const latitudePrefill = modal.querySelector('.resight-prefill-latitude');
+            const longitudePrefill = modal.querySelector('.resight-prefill-longitude');
+
+            if(latitudePrefill && longitudePrefill && modal.dataset.reopened !== 'true'){
+                latitudePrefill.value = button.dataset.lat;
+                longitudePrefill.value = button.dataset.long;
+            }
+            delete modal.dataset.reopened;
         })
 
         const openModalNetId = modal.dataset.openModalNetId;
         if (openModalNetId) {
             const button = document.querySelector(`[data-net-id="${openModalNetId}"][data-bs-target="#${modalId}"]`);
+            modal.dataset.reopened = 'true';
             bootstrap.Modal.getOrCreateInstance(modal).show(button);
         }
+
     }
     createModal('assignFormModal');
     createModal('recoveredFormModal');
     createModal('unassignFormModal');
     createModal('missingFormModal');
+    createModal('resightFormModal');
 
 </script>
 <script th:inline="javascript">
@@ -327,6 +406,12 @@
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}
     ).addTo(map);
+
+    const pointerColors ={
+        REPORTED: '#389785',
+        RECOVERY: '#383385',
+        MISSING: '#9E9785'
+    }
 
     pointer.forEach(m => {
 
@@ -349,12 +434,6 @@
         netSize.textContent = sizeContent;
         modalPopup.append(netSize);
 
-        <!-- Entscheidet je Netzstatus die Anzeige -->
-        const pointerColors ={
-            REPORTED: '#389785',
-            RECOVERY: '#383385',
-            MISSING: '#9E9785'
-        }
 
         if (m.netStatus === 'RECOVERY'){
             const statusRecovery = document.createElement('div');
@@ -384,6 +463,29 @@
         })
         L.marker([m.latitude, m.longitude], {icon: pointerColor}).addTo(map).bindPopup(modalPopup); // Pointer auf der Karte
     })
+
+    const netStatusLabels ={
+        REPORTED: /* [[#{netStatus.REPORTED}]] */ 'Gemeldet',
+        RECOVERY: /* [[#{netStatus.RECOVERY}]] */ 'In Bergung',
+        MISSING: /* [[#{netStatus.MISSING}]] */ 'Verschollen'
+    }
+
+    const legend = L.control({position: 'bottomright'});
+    legend.onAdd = () => {
+        const box = L.DomUtil.create('div');
+        box.style.cssText = `background: rgba(255, 255, 255, 0.8); padding: 0.8em; font-sitze: 0.85rem;`;
+
+        Object.entries(netStatusLabels).forEach(([netStatus, label]) => {
+            const row = document.createElement('div');
+            const circle = document.createElement('span');
+            circle.style.cssText = `display: inline-block; width: 10px; height: 10px; margin-right: 0.5em; border-radius: 50%; background-color: ${pointerColors[netStatus]};`;
+            row.append(circle, label);
+            box.append(row);
+        });
+        return box;
+    };
+    legend.addTo(map);
+
 </script>
 <th:block th:replace="~{basicLayout :: alertHandler}"></th:block>
 </body>
