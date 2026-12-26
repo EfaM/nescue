@@ -128,4 +128,80 @@ class NetListControllerTest {
         ).model().extractingBindingResult("missingForm").hasFieldErrors("lastname");
         verify(nescueService, never()).reportMissingNet(any(), any(), any(), any());
     }
+
+    @Test
+    void resightedNetReportedByAnUnknownPerson() {
+        UUID netId = UUID.randomUUID();
+
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", netId)
+                .param("latitude", "-65")
+                .param("longitude", "122.1234")
+        ).hasStatus3xxRedirection().hasRedirectedUrl("/ghost-nets?resighted");
+
+        verify(nescueService).resightNet(eq(netId), isNull(), isNull(), isNull(),any());
+    }
+
+    @Test
+    void resightLatitudeIsOutOfBoundaries() {
+        UUID netId = UUID.randomUUID();
+
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", netId)
+                .param("latitude", "-92")
+                .param("longitude", "122.1234")
+        ).model().extractingBindingResult("resightForm").hasFieldErrors("latitude");
+
+        verify(nescueService, never()).resightNet(any(),any(), any(), any(), any());
+    }
+
+    @Test
+    void resightLongitudeIsOutOfBoundaries() {
+        UUID netId = UUID.randomUUID();
+
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", netId)
+                .param("latitude", "-65")
+                .param("longitude", "182.1234")
+        ).model().extractingBindingResult("resightForm").hasFieldErrors("longitude");
+
+        verify(nescueService, never()).resightNet(any(),any(), any(), any(), any());
+    }
+
+    @Test
+    void resightedNetPersonWithoutFirstname() { // Fachliches Kriterium: Fehlende Angaben zeigt eine Fehlermeldung
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", UUID.randomUUID())
+                .param("lastname", "Musterbeispiel")
+                .param("phoneNumber", "+1234567")
+        ).model().extractingBindingResult("resightForm").hasFieldErrors("completeContactDataInForm");
+
+        verify(nescueService, never()).resightNet(any(),any(), any(), any(), any());
+    }
+
+    @Test
+    void resightedNetMissingPersonMissingLastname() { // Fachliches Kriterium: Fehlende Angaben zeigt eine Fehlermeldung
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", UUID.randomUUID())
+                .param("firstname", "Missy")
+                .param("phoneNumber", "+1234567")
+        ).model().extractingBindingResult("resightForm").hasFieldErrors("completeContactDataInForm");
+
+        verify(nescueService, never()).resightNet(any(),any(), any(), any(), any());
+    }
+
+    @Test
+    void resightedNetPersonPhoneNumberWithoutPlus() {
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", UUID.randomUUID())
+                .param("firstname", "Clara")
+                .param("lastname", "Testfall")
+                .param("phoneNumber", "12724513124")
+        ).model().extractingBindingResult("resightForm").hasFieldErrors("phoneNumber");
+        verify(nescueService, never()).assignNet(any(), any(), any(), any());
+    }
+
+    @Test
+    void resightedNetPersonPhoneNumberWithLetters() { // Fachliches Kriterium: Das Telefonnummernfeld ist validierbar und standardisiert
+        assertThat(mockMvc.post().uri("/ghost-nets/{id}/resight", UUID.randomUUID())
+                .param("firstname", "Clara")
+                .param("lastname", "Testfall")
+                .param("phoneNumber", "+127A45B3ADV")
+        ).model().extractingBindingResult("resightForm").hasFieldErrors("phoneNumber");
+        verify(nescueService, never()).assignNet(any(), any(), any(), any());
+    }
 }
