@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class NescueApplication {
 	static void main(String[] args) {
+
 		SpringApplication.run(NescueApplication.class, args);
 	}
 
