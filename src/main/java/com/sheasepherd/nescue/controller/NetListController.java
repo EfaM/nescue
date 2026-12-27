@@ -24,7 +24,6 @@ public class NetListController {
     private final NescueService nescueService;
 
     public NetListController(NescueService nescueService){
-
         this.nescueService = nescueService;
     }
 
